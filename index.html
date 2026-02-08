@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مختبر منة الكوني - الجيل الرابع</title>
+    <style>
+        :root { --neon: #00d4ff; --bg: #050508; --panel: #0f0f12; --danger: #ff4757; }
+        body { background: var(--bg); color: #fff; font-family: 'Segoe UI', sans-serif; margin: 0; display: flex; height: 100vh; overflow: hidden; }
+
+        /* الخلفية: نجوم متحركة ببطء */
+        .stars-container { position: fixed; width: 100%; height: 100%; z-index: -1; background: radial-gradient(circle at center, #111 0%, #000 100%); overflow: hidden; }
+        .star { position: absolute; background: #fff; border-radius: 50%; opacity: 0.5; animation: moveStars 100s linear infinite; }
+        @keyframes moveStars { from { transform: translateY(0); } to { transform: translateY(-1000px); } }
+
+        /* اللوحة الجانبية */
+        .sidebar { width: 340px; background: var(--panel); border-left: 1px solid #222; padding: 20px; display: flex; flex-direction: column; gap: 15px; overflow-y: auto; z-index: 10; }
+        .stat-card { background: #16161a; padding: 15px; border-radius: 12px; border: 1px solid #222; }
+        .label { font-size: 0.7em; color: var(--neon); letter-spacing: 1px; }
+        .value { font-size: 1.3em; font-weight: bold; margin: 5px 0; }
+        .bar { width: 100%; height: 4px; background: #222; border-radius: 2px; }
+        .fill { height: 100%; width: 0%; background: var(--neon); transition: 0.8s; }
+
+        /* منطقة العرض */
+        .viewport { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+        .planet-wrap { position: relative; width: 320px; height: 320px; margin: auto; }
+        .planet-base { width: 100%; height: 100%; background: #111; border-radius: 50%; box-shadow: inset -20px -20px 50px #000; position: relative; z-index: 5; border: 1px solid #222; transition: 1s; }
+        .atmosphere { position: absolute; width: 110%; height: 110%; top: -5%; left: -5%; border-radius: 50%; filter: blur(30px); opacity: 0; transition: 1.5s; z-index: 4; }
+
+        /* الكائنات الحية حول الكوكب */
+        .life-entity { position: absolute; font-size: 2.5em; opacity: 0; transform: scale(0.5); transition: 0.8s ease-out; z-index: 6; }
+        .life-entity.active { opacity: 1; transform: scale(1); }
+        #e-microbe { top: 20%; left: 10%; }
+        #e-plant { top: 60%; left: 5%; }
+        #e-fish { top: 80%; left: 25%; }
+        #e-animal { top: 30%; right: 15%; }
+        #e-human { top: 70%; right: 10%; }
+        #e-city { top: 10%; right: 50%; }
+
+        /* شبكة العناصر (زيادة لـ 25 عنصر) */
+        .elements-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 20px; }
+        .btn { background: #1a1a1f; border: 1px solid #333; color: #ccc; padding: 10px 2px; border-radius: 6px; cursor: pointer; text-align: center; font-size: 0.75em; transition: 0.2s; }
+        .btn:hover { border-color: var(--neon); background: #222; }
+        .btn.active { background: var(--neon); color: #000; font-weight: bold; }
+
+        .terminal { width: 90%; background: #000; color: #00ff41; padding: 10px; font-family: monospace; font-size: 0.8em; border-radius: 5px; margin-bottom: 20px; border: 1px solid #111; }
+        .reset-btn { background: var(--danger); color: #fff; border: none; padding: 10px 25px; border-radius: 5px; cursor: pointer; font-size: 0.9em; margin-top: 15px; }
+    </style>
+</head>
+<body>
+    <div class="stars-container" id="stars"></div>
+    <audio id="bg-sound" loop src="https://www.soundjay.com/ambient/sounds/wind-at-the-edge-of-the-world-01.mp3"></audio>
+
+    <div class="sidebar">
+        <h3 style="color: var(--neon); margin: 0 0 10px 0;">وحدة التحكم الكونية</h3>
+        
+        <div class="stat-card">
+            <div class="label">🌡️ درجة الحرارة</div>
+            <div id="v-temp" class="value">20°C</div>
+            <div class="bar"><div id="f-temp" class="fill"></div></div>
+        </div>
+        <div class="stat-card">
+            <div class="label">💨 الضغط الجوي</div>
+            <div id="v-pressure" class="value">1.0 ATM</div>
+            <div class="bar"><div id="f-pressure" class="fill"></div></div>
+        </div>
+        <div class="stat-card">
+            <div class="label">🧬 مؤشر الحياة</div>
+            <div id="v-life" class="value">0%</div>
+            <div class="bar"><div id="f-life" class="fill" style="background: #2ecc71;"></div></div>
+        </div>
+        
+        <h4 style="color: #ccc; margin: 15px 0 5px 0;">تكوين الكوكب:</h4>
+        <div class="elements-grid">
+            <button class="btn" onclick="mix(this,'O2','#00d4ff',0,20, 0.5)">O₂</button>
+            <button class="btn" onclick="mix(this,'N2','#fff',0,10, 0.7)">N₂</button>
+            <button class="btn" onclick="mix(this,'H2O','#0055ff',10,30, 0.2)">H₂O</button>
+            <button class="btn" onclick="mix(this,'CO2','#ff4757',400,0, 0.8)">CO₂</button>
+            <button class="btn" onclick="mix(this,'CH4','#78e08f',50,5, 0.3)">CH₄</button>
+            <button class="btn" onclick="mix(this,'Fe','#e55039',-10,0, 0.0)">Fe</button>
+            <button class="btn" onclick="mix(this,'Si','#95a5a6',0,0, 0.0)">Si</button>
+            <button class="btn" onclick="mix(this,'Mg','#bdc3c7',0,0, 0.0)">Mg</button>
+            <button class="btn" onclick="mix(this,'He','#fbc531',-100,0, 0.1)">He</button>
+            <button class="btn" onclick="mix(this,'Ar','#a29bfe',0,0, 0.1)">Ar</button>
+            <button class="btn" onclick="mix(this,'NH3','#fab1a0',30,0, 0.2)">NH₃</button>
+            <button class="btn" onclick="mix(this,'S','#f1c40f',20,0, 0.1)">S</button>
+            <button class="btn" onclick="mix(this,'P','#e056fd',0,5, 0.0)">P</button>
+            <button class="btn" onclick="mix(this,'Cl','#badc58',0,0, 0.0)">Cl</button>
+            <button class="btn" onclick="mix(this,'C','#2d3436',0,10, 0.0)">C</button>
+            <button class="btn" onclick="mix(this,'Ni','#535c68',0,0, 0.0)">Ni</button>
+            <button class="btn" onclick="mix(this,'Au','#f1c40f',0,0, 0.0)">Au</button>
+            <button class="btn" onclick="mix(this,'Ag','#ecf0f1',0,0, 0.0)">Ag</button>
+            <button class="btn" onclick="mix(this,'H2','#74b9ff',-150,0, 0.05)">H₂</button>
+            <button class="btn" onclick="mix(this,'K','#ffbe76',0,0, 0.0)">K</button>
+            <button class="btn" onclick="mix(this,'Ca','#dff9fb',0,0, 0.0)">Ca</button>
+            <button class="btn" onclick="mix(this,'Al','#95afc0',0,0, 0.0)">Al</button>
+            <button class="btn" onclick="mix(this,'Ti','#535c68',0,0, 0.0)">Ti</button>
+            <button class="btn" onclick="mix(this,'Zn','#c7ecee',0,0, 0.0)">Zn</button>
+            <button class="btn" onclick="mix(this,'Kr','#bbdefb',0,0, 0.05)">Kr</button>
+        </div>
+        <button class="reset-btn" onclick="location.reload()">إعادة ضبط النظام</button>
+    </div>
+
+    <div class="viewport">
+        <div class="terminal" id="msg">> جاري مسح القطاع الفضائي...</div>
+        <div class="planet-wrap">
+            <div id="glow" class="atmosphere"></div>
+            <div id="p-obj" class="planet-base"></div>
+
+            <span id="e-microbe" class="life-entity">🦠</span>
+            <span id="e-plant" class="life-entity">🌿</span>
+            <span id="e-fish" class="life-entity">🐟</span>
+            <span id="e-animal" class="life-entity">🐘</span>
+            <span id="e-human" class="life-entity">🧍</span>
+            <span id="e-city" class="life-entity">🏙️</span>
+        </div>
+    </div>
+
+    <script>
+        // توليد النجوم
+        const sc = document.getElementById('stars');
+        for(let i=0; i<150; i++) {
+            let s = document.createElement('div');
+            s.className = 'star';
+            s.style.left = Math.random()*100+'%';
+            s.style.top = Math.random()*100+'%';
+            let size = Math.random()*2;
+            s.style.width = size+'px'; s.style.height = size+'px';
+            s.style.animationDelay = Math.random()*20+'s';
+            sc.appendChild(s);
+        }
+
+        let inv = []; // العناصر المختارة
+        let T = 20;   // درجة الحرارة
+        let P = 1.0;  // الضغط الجوي
+        let L = 0;    // مؤشر الحياة
+
+        function mix(btn, n, c, tm, lm, pm) { // n=اسم, c=لون, tm=تعديل حرارة, lm=تعديل حياة, pm=تعديل ضغط
+            document.getElementById('bg-sound').play();
+            if(!inv.includes(n)) {
+                inv.push(n); 
+                btn.classList.add('active');
+                T += tm;
+                L += lm;
+                P += pm;
+                update();
+                document.getElementById('glow').style.background = c;
+                document.getElementById('glow').style.opacity = '0.6';
+            }
+        }
+
+        function update() {
+            document.getElementById('v-temp').innerText = T + "°C";
+            document.getElementById('f-temp').style.width = Math.min(Math.abs(T/10), 100) + "%";
+            
+            document.getElementById('v-pressure').innerText = P.toFixed(1) + " ATM";
+            document.getElementById('f-pressure').style.width = Math.min(P * 10, 100) + "%"; // الضغط يملأ الشريط بشكل معقول
+            
+            document.getElementById('v-life').innerText = Math.min(L, 100) + "%";
+            document.getElementById('f-life').style.width = Math.min(L, 100) + "%";
+
+            let msg = "جاري دمج " + inv[inv.length-1] + "... بانتظار استقرار التفاعلات الكيميائية.";
+            
+            // إخفاء كل الكائنات أولاً
+            ['e-microbe', 'e-plant', 'e-fish', 'e-animal', 'e-human', 'e-city'].forEach(id => {
+                document.getElementById(id).classList.remove('active');
+            });
+
+            // ظهور الكائنات والشرح العلمي
+            if (T > 400 || P > 5.0) { // جحيم بركاني أو ضغط ساحق
+                msg = "تحذير: ظروف قاسية للغاية (احتباس حراري شديد أو ضغط جوي قاتل). لا يوجد فرصة للحياة!";
+                document.getElementById('glow').style.background = 'linear-gradient(to top right, #ff0000, #ff8c00)';
+            } 
+            else if (T < -100 && P < 0.5) { // عملاق جليدي
+                msg = "السبب: درجات حرارة متجمدة وضغط جوي منخفض. كل الماء متجمد، والكوكب قاحل.";
+                document.getElementById('glow').style.background = 'linear-gradient(to top right, #ADD8E6, #87CEEB)';
+            }
+            else if (inv.includes('H2O')) { // مجرد مياه
+                document.getElementById('e-microbe').classList.add('active');
+                msg = "اكتشاف مياه سائلة! بدأت الحياة الميكروبية في الظهور تحت السطح.";
+            }
+
+            if (inv.includes('H2O') && inv.includes('CO2') && L > 20) { // نباتات ومحيطات
+                document.getElementById('e-plant').classList.add('active');
+                msg += " بدأت النباتات في الانتشار. الكوكب يتنفس!";
+            }
+            if (inv.includes('H2O') && inv.includes('O2') && inv.includes('N2') && L > 50 && T < 40 && T > 0 && P > 0.8 && P < 2.0) { // كوكب الأرض
+                msg = "مبروك! لقد أنشأت بيئة مثالية. كوكب الأرض في أبهى صوره: محيطات، غابات، وحياة معقدة.";
+                ['e-microbe', 'e-plant', 'e-fish', 'e-animal', 'e-human', 'e-city'].forEach(id => {
+                    document.getElementById(id).classList.add('active');
+                });
+                document.getElementById('glow').style.background = 'linear-gradient(to top right, #00BFFF, #32CD32)';
+            }
+            else if (inv.includes('H2O') && inv.includes('O2') && L > 40 && T < 30 && T > 5) { // حياة بحرية وحيوانات بسيطة
+                 document.getElementById('e-fish').classList.add('active');
+                 document.getElementById('e-animal').classList.add('active');
+                 msg += " رصد حياة بحرية وحيوانات بسيطة في النظام البيئي المستقر.";
+            }
+
+            if (inv.includes('Fe') && inv.includes('Si') && inv.length < 5) {
+                msg = "تحليل: العناصر الثقيلة كونت نواة حديدية وقشرة سيليكاتية صلبة. الكوكب الآن في مرحلة التكوين الجيولوجي.";
+            }
+            
+            document.getElementById('msg').innerText = "> " + msg;
+        }
+    </script>
+</body>
+</html>
